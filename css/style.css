@@ -354,6 +354,23 @@ section {
   width: 100%;
 }
 
+.nav-review-btn {
+  background: transparent;
+  color: var(--rose-gold) !important;
+  border: 1px solid var(--rose-gold);
+  padding: 10px 22px;
+  border-radius: var(--radius-pill);
+  font-weight: 700;
+  margin-right: 15px;
+  display: inline-block;
+}
+
+.nav-review-btn:hover {
+  background: rgba(225, 179, 130, 0.1);
+  transform: translateY(-2px);
+  color: var(--rose-gold) !important;
+}
+
 .nav-cta {
   background: linear-gradient(135deg, var(--rose-gold), var(--champagne));
   color: var(--charcoal) !important;
@@ -444,6 +461,27 @@ section {
 .wa-float-text span:last-child {
   font-size: 0.65rem;
   color: rgba(253, 253, 253, 0.6);
+}
+
+/* ============ MAP FLOATING BUTTON ============ */
+.map-float {
+  bottom: 105px;
+  background: rgba(66, 133, 244, 0.15);
+  border: 1.5px solid rgba(66, 133, 244, 0.4);
+  animation: none;
+}
+
+.map-float:hover {
+  background: rgba(66, 133, 244, 0.3);
+  box-shadow: 0 12px 40px rgba(66, 133, 244, 0.35);
+}
+
+.map-float svg {
+  fill: #4285F4;
+}
+
+.map-float .wa-float-text span:first-child {
+  color: #4285F4;
 }
 
 /* ============ HERO SECTION ============ */
@@ -2466,6 +2504,9 @@ footer {
   }
   .wa-float {
     bottom: 80px;
+  }
+  .map-float {
+    bottom: 145px;
   }
   .music-toggle {
     bottom: 140px;
