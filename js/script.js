@@ -195,104 +195,30 @@ function initHeroSlideshow() {
   const heroBg = document.querySelector('.hero-parallax-bg');
   
   const heroImages = [
-    'Images/IMG_20241006_100659.jpg',
-    'Images/IMG_20250807_075322.jpg',
-    'Images/InShot_20240809_105002938.jpg',
-    'Images/IMG_20240620_201923_561.jpg',
-    'Images/IMG_20240620_201923_615.jpg',
-    'Images/mayuri_bride_3.jpg',
-    'Images/mayuri_bride_7.jpg',
-    'Images/mayuri_bride_2.jpg',
-    'Images/mayuri_bride_1.jpg'
+    'Images/New/Elegant Indian Bridal Portrait.png',
+    'Images/New/Radiant Indian Bridal Portrait.png',
+    'Images/New/Dreamy Garden Bridal Portrait.png',
+    'Images/New/Glamorous Maharashtrian Bridal Portrait (3).png',
+    'Images/New/Elegant Indian Bride Behind a Red Veil.png',
+    'Images/New/Golden-Hour Indian Bridal Portrait (2).png',
+    'Images/New/Sunlit Garden Bridal Portrait.png'
   ];
   
   setupFadingSlideshow(heroImage, heroImages, heroBg);
   
   const academyImage = document.getElementById('academyImage');
   const academyImages = [
-    'Images/IMG-20240619-WA0033.jpg',
-    'Images/IMG_20240621_195456_523.jpg',
-    'Images/IMG_20250807_075635.jpg',
-    'Images/mayuri_bride_3.jpg',
-    'Images/mayuri_bride_1.jpg'
+    'Images/New/Radiant Indian Bridal Portrait.png',
+    'Images/New/Bridal Bun with Gold Pearl Tassels.png',
+    'Images/New/Traditional Saree Portrait with Mehndi.png',
+    'Images/New/Floral Bridal Bun with Golden Jhumka.png',
+    'Images/New/Vibrant Mehndi Saree Portrait.png'
   ];
   
   setupFadingSlideshow(academyImage, academyImages, null);
 }
 
-/* ========================================================
-   MUSIC TOGGLE PLAYER
-   Auto-injects a floating music button on every page.
-   Place your music file at: audio/bg-music.mp3
-======================================================== */
-(function initMusicPlayer() {
-  const waveHTML = `
-    <div class="music-waves" id="musicWaves">
-      <span></span><span></span><span></span><span></span><span></span>
-    </div>
-    <button class="music-toggle" id="musicToggle" aria-label="Toggle background music" title="Play / Pause Music">
-      <svg class="music-icon-play" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-        <path d="M8 5v14l11-7z"/>
-      </svg>
-      <svg class="music-icon-pause" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-        <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>
-      </svg>
-    </button>
-    <span class="music-tooltip" id="musicTooltip">&#9835; Background Music</span>
-    <audio id="bgMusic" loop preload="none">
-      <source src="audio/bg-music.mp3" type="audio/mpeg" />
-    </audio>
-  `;
 
-  const wrapper = document.createElement('div');
-  wrapper.innerHTML = waveHTML;
-  while (wrapper.firstChild) document.body.appendChild(wrapper.firstChild);
-
-  const btn    = document.getElementById('musicToggle');
-  const audio  = document.getElementById('bgMusic');
-  const waves  = document.getElementById('musicWaves');
-  const tip    = document.getElementById('musicTooltip');
-
-  if (!btn || !audio) return;
-
-  let isPlaying = sessionStorage.getItem('musicPlaying') === 'true';
-  if (isPlaying) {
-    audio.volume = 0.35;
-    const playAttempt = audio.play();
-    if (playAttempt) {
-      playAttempt.then(() => setPlaying(true)).catch(() => {
-        isPlaying = false;
-        setPlaying(false);
-      });
-    }
-  }
-
-  btn.addEventListener('click', function () {
-    if (audio.paused) {
-      audio.volume = 0.35;
-      audio.play().then(() => {
-        setPlaying(true);
-        sessionStorage.setItem('musicPlaying', 'true');
-      }).catch(() => {});
-    } else {
-      audio.pause();
-      setPlaying(false);
-      sessionStorage.setItem('musicPlaying', 'false');
-    }
-  });
-
-  function setPlaying(state) {
-    if (state) {
-      btn.classList.add('playing');
-      waves.classList.add('active');
-      if (tip) tip.textContent = '\u266B Now Playing';
-    } else {
-      btn.classList.remove('playing');
-      waves.classList.remove('active');
-      if (tip) tip.textContent = '\u266B Background Music';
-    }
-  }
-})();
 
 /* ========================================================
    ANIMATED COUNTERS (TRUST SECTION)
@@ -440,14 +366,11 @@ document.addEventListener('DOMContentLoaded', () => {
       const filterValue = btn.getAttribute('data-filter');
 
       galleryCards.forEach(card => {
-        if (filterValue === 'all') {
+        const categories = (card.getAttribute('data-category') || '').split(/\s+/);
+        if (filterValue === 'all' || categories.includes(filterValue)) {
           card.style.display = '';
         } else {
-          if (card.getAttribute('data-category') === filterValue) {
-            card.style.display = '';
-          } else {
-            card.style.display = 'none';
-          }
+          card.style.display = 'none';
         }
       });
     });
