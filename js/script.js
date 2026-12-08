@@ -61,8 +61,9 @@ document.addEventListener('DOMContentLoaded', () => {
   /* ---- Scroll Reveal ---- */
   initScrollReveal();
 
-  /* ---- Services Page Tabs ---- */
+  /* ---- Services Page Tabs & Smart Search ---- */
   initServicesTabs();
+  initServicesSearch();
 
   /* ---- Hero Slideshow ---- */
   initHeroSlideshow();
@@ -71,8 +72,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
 /* ========================================================
    SERVICES PAGE TABS
-   Active tab switching for Salon, Beauty, and Makeup sections.
+   Active tab switching for Salon, Beauty, Makeup, and Packages sections.
 ======================================================== */
+let resetServicesSearchFn = null;
+
 function initServicesTabs() {
   const tabs = document.querySelectorAll('.services-tabs .tab-btn');
   const contents = document.querySelectorAll('.services-tab-content');
@@ -80,10 +83,17 @@ function initServicesTabs() {
 
   tabs.forEach(tab => {
     tab.addEventListener('click', () => {
+      if (typeof resetServicesSearchFn === 'function') {
+        resetServicesSearchFn(false);
+      }
+
       const target = tab.getAttribute('data-tab');
 
       tabs.forEach(t => t.classList.remove('active'));
-      contents.forEach(c => c.classList.remove('active'));
+      contents.forEach(c => {
+        c.classList.remove('active');
+        c.classList.remove('search-match');
+      });
 
       tab.classList.add('active');
       const targetContent = document.getElementById(target);
@@ -95,6 +105,247 @@ function initServicesTabs() {
         revealItems.forEach(item => {
           item.classList.add('visible');
         });
+      }
+    });
+  });
+}
+
+/* ========================================================
+   SMART SERVICES SEARCH
+   Cross-tab instant filtering with synonym & price matching.
+======================================================== */
+function initServicesSearch() {
+  const input = document.getElementById('servicesSearchInput');
+  const clearBtn = document.getElementById('servicesSearchClear');
+  const statusBar = document.getElementById('servicesSearchStatus');
+  const summaryEl = document.getElementById('servicesSearchSummary');
+  const resetBtn = document.getElementById('servicesSearchReset');
+  const emptyBox = document.getElementById('servicesSearchEmpty');
+  const emptyResetBtn = document.getElementById('servicesEmptyReset');
+  const chips = document.querySelectorAll('.search-chip');
+  const contents = document.querySelectorAll('.services-tab-content');
+  if (!input || !contents.length) return;
+
+  const SYNONYMS = {
+    color: ['colour', 'colouring', 'highlights', 'balayage', 'streaks'],
+    colour: ['color', 'colouring', 'highlights', 'balayage', 'streaks'],
+    mehendi: ['mehndi'],
+    mehndi: ['mehendi'],
+    sari: ['saree', 'draping'],
+    saree: ['sari', 'draping'],
+    straightening: ['smoothening', 'nanoplastia', 'botox', 'protein'],
+    keratin: ['smoothening', 'protein', 'botox', 'nanoplastia'],
+    nanoplastiya: ['nanoplastia'],
+    brows: ['eyebrow', 'eyebrows', 'threading'],
+    eyebrow: ['eyebrows', 'threading'],
+    tan: ['dtan', 'bleach'],
+    dtan: ['tan', 'bleach'],
+    nail: ['nails', 'manicure', 'pedicure', 'gel', 'acrylic', 'press'],
+    nails: ['nail', 'manicure', 'pedicure', 'gel', 'acrylic', 'press'],
+    men: ['groom'],
+    dulha: ['groom'],
+    dulhan: ['bridal', 'bride'],
+    bride: ['bridal'],
+    hairstyle: ['hairstyling', 'curls', 'blow'],
+    hairstyling: ['hairstyle', 'curls', 'blow'],
+    clean: ['cleanup', 'cleanups']
+  };
+
+  function normalize(str) {
+    return (str || '')
+      .toLowerCase()
+      .replace(/[₹,+’'`]/g, '')
+      .replace(/[-–—/()&]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function compact(str) {
+    return normalize(str).replace(/\s+/g, '');
+  }
+
+  function matchesToken(haystackNorm, haystackCompact, token) {
+    if (haystackNorm.includes(token) || haystackCompact.includes(token)) {
+      return true;
+    }
+    const alts = SYNONYMS[token];
+    if (!alts) return false;
+    return alts.some(alt => haystackNorm.includes(alt) || haystackCompact.includes(alt));
+  }
+
+  // Pre-index searchable items across all tabs for fast instant filtering
+  const tabMeta = Array.from(contents).map(tabContent => {
+    const categories = Array.from(tabContent.querySelectorAll('.services-category-box')).map(box => {
+      const catTitleEl = box.querySelector('.services-category-title');
+      const catTitle = catTitleEl ? catTitleEl.textContent : '';
+      const cards = Array.from(box.querySelectorAll('.service-item-row, .package-glass-card')).map(card => {
+        const text = `${catTitle} ${card.textContent}`;
+        return {
+          el: card,
+          norm: normalize(text),
+          compact: compact(text)
+        };
+      });
+      return {
+        el: box,
+        isTermsOrNote: box.classList.contains('terms-box'),
+        cards
+      };
+    });
+    const notes = Array.from(tabContent.querySelectorAll(':scope > .service-notes-box'));
+    return {
+      el: tabContent,
+      categories,
+      notes
+    };
+  });
+
+  function updateChips(rawQuery) {
+    const qNorm = normalize(rawQuery);
+    chips.forEach(chip => {
+      chip.classList.toggle('active', qNorm !== '' && normalize(chip.dataset.query) === qNorm);
+    });
+  }
+
+  function runSearch(rawQuery) {
+    const qNorm = normalize(rawQuery);
+    const tokens = qNorm ? qNorm.split(' ') : [];
+
+    clearBtn.classList.toggle('visible', rawQuery.trim().length > 0);
+    updateChips(rawQuery);
+
+    if (!tokens.length) {
+      resetServicesSearchFn(true);
+      return;
+    }
+
+    let totalMatches = 0;
+    let matchedCategories = 0;
+
+    tabMeta.forEach(tab => {
+      tab.el.classList.remove('active');
+      tab.notes.forEach(n => { n.style.display = 'none'; });
+
+      let tabMatches = 0;
+
+      tab.categories.forEach(cat => {
+        if (cat.isTermsOrNote || !cat.cards.length) {
+          cat.el.style.display = 'none';
+          return;
+        }
+
+        let catMatches = 0;
+        cat.cards.forEach(card => {
+          const isMatch = tokens.every(tok => matchesToken(card.norm, card.compact, tok));
+          if (isMatch) {
+            card.el.style.display = '';
+            card.el.classList.add('visible');
+            catMatches += 1;
+          } else {
+            card.el.style.display = 'none';
+          }
+        });
+
+        // Hide inner note boxes (like Important Note) inside category when searching
+        cat.el.querySelectorAll('.service-notes-box').forEach(n => {
+          n.style.display = 'none';
+        });
+
+        if (catMatches > 0) {
+          cat.el.style.display = '';
+          cat.el.classList.add('visible');
+          matchedCategories += 1;
+          tabMatches += catMatches;
+          totalMatches += catMatches;
+        } else {
+          cat.el.style.display = 'none';
+        }
+      });
+
+      tab.el.classList.toggle('search-match', tabMatches > 0);
+    });
+
+    statusBar.classList.add('visible');
+    if (totalMatches > 0) {
+      const label = totalMatches === 1 ? 'service' : 'services';
+      const catLabel = matchedCategories === 1 ? 'category' : 'categories';
+      summaryEl.innerHTML = `Showing <strong>${totalMatches}</strong> matching ${label} across <strong>${matchedCategories}</strong> ${catLabel}`;
+      emptyBox.classList.remove('visible');
+    } else {
+      summaryEl.textContent = `No matching services found for "${rawQuery.trim()}"`;
+      emptyBox.classList.add('visible');
+    }
+  }
+
+  resetServicesSearchFn = function(restoreTabDisplay) {
+    input.value = '';
+    clearBtn.classList.remove('visible');
+    statusBar.classList.remove('visible');
+    emptyBox.classList.remove('visible');
+    updateChips('');
+
+    tabMeta.forEach(tab => {
+      tab.el.classList.remove('search-match');
+      tab.notes.forEach(n => { n.style.display = ''; });
+      tab.categories.forEach(cat => {
+        cat.el.style.display = '';
+        cat.el.querySelectorAll('.service-notes-box').forEach(n => {
+          n.style.display = '';
+        });
+        cat.cards.forEach(card => {
+          card.el.style.display = '';
+        });
+      });
+    });
+
+    if (restoreTabDisplay) {
+      const activeTabBtn = document.querySelector('.services-tabs .tab-btn.active');
+      const targetId = activeTabBtn ? activeTabBtn.getAttribute('data-tab') : 'salon-tab';
+      contents.forEach(c => {
+        const isTarget = c.id === targetId;
+        c.classList.toggle('active', isTarget);
+        if (isTarget) {
+          c.querySelectorAll('.reveal').forEach(el => el.classList.add('visible'));
+        }
+      });
+    }
+  };
+
+  input.addEventListener('input', e => runSearch(e.target.value));
+  input.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      resetServicesSearchFn(true);
+      input.blur();
+    }
+  });
+
+  clearBtn.addEventListener('click', () => {
+    resetServicesSearchFn(true);
+    input.focus();
+  });
+
+  if (resetBtn) {
+    resetBtn.addEventListener('click', () => {
+      resetServicesSearchFn(true);
+      input.focus();
+    });
+  }
+
+  if (emptyResetBtn) {
+    emptyResetBtn.addEventListener('click', () => {
+      resetServicesSearchFn(true);
+      input.focus();
+    });
+  }
+
+  chips.forEach(chip => {
+    chip.addEventListener('click', () => {
+      const q = chip.dataset.query || '';
+      if (normalize(input.value) === normalize(q)) {
+        resetServicesSearchFn(true);
+      } else {
+        input.value = q;
+        runSearch(q);
       }
     });
   });
