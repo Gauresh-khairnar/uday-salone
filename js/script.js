@@ -127,8 +127,10 @@ function initServicesSearch() {
   if (!input || !contents.length) return;
 
   const SYNONYMS = {
-    color: ['colour', 'colouring', 'highlights', 'balayage', 'streaks'],
-    colour: ['color', 'colouring', 'highlights', 'balayage', 'streaks'],
+    color: ['colour', 'colouring', 'highlights', 'balayage', 'streaks', 'streaps'],
+    colour: ['color', 'colouring', 'highlights', 'balayage', 'streaks', 'streaps'],
+    streaks: ['streaps'],
+    streaps: ['streaks'],
     mehendi: ['mehndi'],
     mehndi: ['mehendi'],
     sari: ['saree', 'draping'],
